@@ -1,0 +1,263 @@
+/*
+ * pages/ContactPage.css
+ * Styles for the Contact page — matches gearpointcrm.com "Let's chat." layout
+ */
+
+/* ─── Page Header ────────────────────────────────────────────── */
+.contact-header {
+  padding-top: calc(var(--navbar-height) + var(--space-12));
+  padding-bottom: var(--space-12);
+  text-align: center;
+  background-color: var(--color-bg-alt);
+}
+
+.contact-header h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 800;
+  color: var(--color-heading);
+}
+
+/* ─── Main Layout ────────────────────────────────────────────── */
+.contact-body {
+  padding: var(--space-16) 0 var(--space-20);
+  background-color: var(--color-bg);
+}
+
+.contact-inner {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--space-16);
+  align-items: start;
+}
+
+/* ─── Form Column ────────────────────────────────────────────── */
+.contact-form-wrap h2 {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+}
+
+.contact-form-wrap > p {
+  color: var(--color-text-muted);
+  font-size: var(--text-base);
+  margin-bottom: var(--space-8);
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.form-group label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+}
+
+.form-group label .required {
+  color: var(--color-primary);
+  margin-left: 2px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  transition: var(--transition-fast);
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(111, 32, 172, 0.12);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: var(--color-text-light);
+}
+
+.form-group select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 140px;
+}
+
+.form-submit {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+/* ─── Modern Number Captcha ──────────────────────────────────── */
+.form-captcha-modern {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: #f8fafc;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-top: var(--space-2);
+}
+
+.form-captcha-modern label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+}
+
+.captcha-display-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.captcha-number-box {
+  background: #1e293b;
+  color: #fff;
+  padding: 0.5rem 1.5rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  border-radius: var(--radius-md);
+  user-select: none;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+  border: 1px solid #334155;
+}
+
+.captcha-refresh {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  transition: var(--transition-base);
+}
+
+.captcha-refresh:hover {
+  background: rgba(0,0,0,0.05);
+  transform: rotate(30deg);
+}
+
+.captcha-input {
+  max-width: 200px;
+}
+
+/* ─── Success message ────────────────────────────────────────── */
+.form-success {
+  text-align: center;
+  padding: var(--space-12) var(--space-8);
+  background: var(--color-primary-light);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(111, 32, 172, 0.2);
+}
+
+.form-success__icon { font-size: 3rem; margin-bottom: var(--space-4); }
+
+.form-success h3 {
+  font-size: var(--text-2xl);
+  color: var(--color-primary);
+  margin-bottom: var(--space-3);
+}
+
+.form-success p { color: var(--color-text-muted); }
+
+/* ─── Info Column ────────────────────────────────────────────── */
+.contact-info { padding-top: var(--space-12); }
+
+.contact-info-block {
+  margin-bottom: var(--space-8);
+}
+
+.contact-info-block h4 {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.contact-info-block p,
+.contact-info-block a {
+  color: var(--color-text);
+  font-size: var(--text-base);
+  line-height: 1.7;
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+.contact-info-block a:hover { color: var(--color-primary); }
+
+/* ─── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .contact-header {
+    padding-top: calc(var(--navbar-height) + var(--space-8));
+    padding-bottom: var(--space-8);
+  }
+  
+  .contact-body {
+    padding: var(--space-10) 0 var(--space-12);
+  }
+
+  .contact-inner { 
+    grid-template-columns: 1fr;
+    gap: var(--space-10);
+  }
+  
+  .form-row { grid-template-columns: 1fr; }
+  .contact-info { padding-top: 0; }
+
+  .form-submit .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .captcha-display-wrap {
+    flex-wrap: wrap;
+  }
+
+  .captcha-number-box {
+    font-size: 1.25rem;
+    padding: 0.5rem 1.25rem;
+  }
+}

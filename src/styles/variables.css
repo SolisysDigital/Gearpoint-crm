@@ -1,0 +1,104 @@
+/*
+ * styles/variables.css
+ * Global design tokens — derived from gearpointcrm.com brand
+ */
+
+/* ─── Google Fonts ─────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+
+/* ─── Brand Colors ─────────────────────────────────────────── */
+:root {
+  /* Primary — GearPoint purple (commented out per request) */
+  /* --color-primary:        #6F20AC; */
+  /* --color-primary-hover:  #5a178d; */
+  /* --color-primary-light:  #f0e6f9; */
+
+  /* Primary — Teal-green */
+  --color-primary:        #0F8A6B; /* #14A37F is another option */
+  --color-primary-hover:  #0a6b52;
+  --color-primary-light:  #e0f2ec;
+
+  /* Secondary — Logo Blue */
+  --color-secondary:      #1B6CA8;
+  --color-secondary-dark: #124b7d;
+  --color-secondary-bg:   #e8f2fb;
+  --color-secondary-light: #daeaf8;
+
+  /* Neutrals */
+  --color-text:           #4A5568; /* Current dark gray works */
+  --color-text-muted:     #718096;
+  --color-text-light:     #a0aec0;
+  --color-heading:        #0E1B2C; /* Near-black */
+
+  /* Backgrounds */
+  --color-bg:             #FFFFFF;
+  --color-bg-alt:         #F8F9F7; /* Soft off-white */
+  --color-bg-light:       #fafafe;
+  --color-bg-banner:      #eef4fa;
+
+  /* Border */
+  --color-border:         #e5e7eb;
+  --color-border-light:   #f3f4f6;
+
+  /* Status */
+  --color-success:        #10b981;
+  --color-warning:        #f59e0b;
+
+  /* ─── Typography ───────────────────────────────────────────── */
+  --font-heading:  'Montserrat', 'Arial', sans-serif;
+  --font-body:     'Open Sans', 'Arial', sans-serif;
+
+  --text-xs:   0.75rem;    /* 12px */
+  --text-sm:   0.875rem;   /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg:   1.125rem;   /* 18px */
+  --text-xl:   1.25rem;    /* 20px */
+  --text-2xl:  1.5rem;     /* 24px */
+  --text-3xl:  1.875rem;   /* 30px */
+  --text-4xl:  2.25rem;    /* 36px */
+  --text-5xl:  3rem;       /* 48px */
+
+  /* ─── Spacing ──────────────────────────────────────────────── */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* ─── Borders & Radius ────────────────────────────────────── */
+  --radius-sm:  0.375rem;
+  --radius-md:  0.5rem;
+  --radius-lg:  0.75rem;
+  --radius-xl:  1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* ─── Shadows ──────────────────────────────────────────────── */
+  --shadow-xs:  0 1px 2px rgba(0,0,0,.05);
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:  0 4px 12px rgba(0,0,0,.08);
+  --shadow-lg:  0 10px 30px rgba(0,0,0,.10);
+  --shadow-xl:  0 20px 50px rgba(0,0,0,.12);
+
+  /* ─── Transitions ──────────────────────────────────────────── */
+  --transition-fast:   all .15s ease;
+  --transition-base:   all .25s ease;
+  --transition-slow:   all .4s ease;
+
+  /* ─── Layout ───────────────────────────────────────────────── */
+  --container-max: 1200px;
+  --container-pad: 1.5rem;
+  --section-py:    5rem;
+  --section-py-sm: 3.5rem;
+  --section-py-mob: 2.5rem;
+
+  /* ─── Navbar ───────────────────────────────────────────────── */
+  --navbar-height: 72px;
+  --navbar-bg:     #1B6CA8; /* Logo Blue — same as --color-secondary */
+}

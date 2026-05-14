@@ -1,0 +1,156 @@
+/*
+ * components/layout/Footer.css
+ */
+
+.footer {
+  background-color: #1a1a2e;
+  color: #94a3b8;
+}
+
+.footer__main {
+  padding: var(--space-16) 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.5fr;
+  gap: var(--space-12);
+}
+
+/* Brand column */
+.footer__brand .footer__logo {
+  display: block;
+  margin-bottom: var(--space-6);
+  text-decoration: none;
+}
+
+.footer__logo-img {
+  height: 80px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left;
+  display: block;
+  margin-left: -25px;
+  margin-top: 0;
+}
+
+.footer__tagline {
+  font-size: var(--text-sm);
+  line-height: 1.8;
+  margin-bottom: var(--space-6);
+  color: #94a3b8;
+  text-align: left;
+}
+
+
+.pro-advisor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--text-sm);
+  letter-spacing: 0.5px;
+}
+.pro-advisor-badge .font-bold {
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #2CA01C; /* Intuit Green */
+}
+.pro-advisor-badge .divider {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+/* Link columns */
+.footer__col-title {
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: var(--space-6);
+}
+
+.footer__col ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.footer__col li a {
+  font-size: var(--text-sm);
+  color: #94a3b8;
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+.footer__col li a:hover { color: #fff; }
+
+/* Contact column */
+.footer__contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+}
+.footer__contact-item:last-child { margin-bottom: 0; }
+
+.footer__contact-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 1rem;
+}
+
+/* Bottom bar */
+.footer__bottom {
+  padding: var(--space-6) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  --color-text: #94a3b8;
+}
+
+
+.footer__legal {
+  display: flex;
+  gap: var(--space-6);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.footer__legal a {
+  color: #94a3b8;
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+.footer__legal a:hover { color: #fff; }
+
+@media (max-width: 900px) {
+  .footer__grid { grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+  .footer__logo-img {
+    height: 100px;
+  }
+}
+@media (max-width: 560px) {
+  .footer__grid { grid-template-columns: 1fr; gap: var(--space-8); text-align: left; }
+  .footer__bottom { flex-direction: column; text-align: left; align-items: flex-start; }
+  .footer__legal { justify-content: flex-start; }
+
+  .footer__logo-img {
+    height: 80px;
+  }
+}
+

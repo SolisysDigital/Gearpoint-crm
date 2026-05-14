@@ -1,0 +1,219 @@
+/*
+ * pages/NonProfitsPage.css
+ */
+
+.nonprofits-header {
+  padding-top: calc(var(--navbar-height) + var(--space-12));
+  padding-bottom: var(--space-12);
+  background: linear-gradient(135deg, var(--color-bg-light) 0%, #e6f0fa 100%);
+  overflow: hidden;
+}
+
+.nonprofits-header__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.nonprofits-header__content {
+  text-align: left;
+}
+
+.nonprofits-header__content h1 {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 800;
+  margin-bottom: var(--space-6);
+  color: var(--color-heading);
+  line-height: 1.1;
+}
+
+.nonprofits-header__image {
+  position: relative;
+}
+
+.nonprofits-header__image img {
+  width: 100%;
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xl);
+  object-fit: cover;
+  max-height: 400px;
+}
+
+@media (max-width: 768px) {
+  .nonprofits-header {
+    padding-top: calc(var(--navbar-height) + var(--space-8));
+    padding-bottom: var(--space-10);
+  }
+  
+  .nonprofits-header__inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: var(--space-8);
+  }
+
+  .nonprofits-header__content {
+    text-align: center;
+  }
+  
+  .nonprofits-header__content p {
+    margin: 0 auto;
+  }
+}
+
+.nonprofits-body {
+  background-color: var(--color-bg);
+}
+
+.nonprofits-intro {
+  max-width: 720px;
+  margin: 0 auto var(--space-16);
+  text-align: center;
+}
+
+.nonprofits-intro p {
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+  line-height: 1.8;
+  margin-bottom: 1rem;
+}
+
+.nonprofits-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-8);
+}
+
+.nonprofits-feature-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-base);
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Beautiful top border highlight */
+.nonprofits-feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-secondary), var(--color-primary));
+  opacity: 0;
+  transition: var(--transition-base);
+}
+
+.nonprofits-feature-card:hover {
+  box-shadow: var(--shadow-xl);
+  transform: translateY(-5px);
+  border-color: transparent;
+}
+
+.nonprofits-feature-card:hover::before {
+  opacity: 1;
+}
+
+.nonprofits-feature-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 1.75rem;
+  margin-bottom: var(--space-6);
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.1);
+  transition: var(--transition-base);
+}
+
+.nonprofits-feature-card:hover .nonprofits-feature-card__icon {
+  transform: scale(1.05) rotate(-5deg);
+}
+
+.nonprofits-feature-card h3 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  margin-bottom: var(--space-3);
+  color: var(--color-heading);
+}
+
+.nonprofits-feature-card p {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  line-height: 1.7;
+}
+
+.nonprofits-feature-card__content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.read-more-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 0.25rem;
+  font-size: 0.9em;
+  text-decoration: underline;
+  transition: var(--transition-base);
+}
+
+.read-more-btn:hover {
+  color: var(--color-primary-hover);
+}
+
+.nonprofits-cta {
+  text-align: center;
+  margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-8);
+  background: var(--color-primary-light);
+  border-radius: var(--radius-xl);
+}
+
+.nonprofits-cta h2 { margin-bottom: var(--space-4); }
+.nonprofits-cta p {
+  color: var(--color-text-muted);
+  max-width: 500px;
+  margin: 0 auto var(--space-8);
+}
+
+@media (max-width: 768px) {
+  .nonprofits-features-grid { grid-template-columns: 1fr; }
+  .nonprofits-cta {
+    padding: var(--space-10) var(--space-6);
+  }
+  .nonprofits-cta .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .nonprofits-feature-card {
+    padding: var(--space-6);
+  }
+  .nonprofits-intro {
+    max-width: 100%;
+  }
+  .nonprofits-header__content .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1024px) {
+  .nonprofits-features-grid { grid-template-columns: 1fr 1fr !important; }
+}
+
