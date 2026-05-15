@@ -179,6 +179,8 @@ export const REQUEST_TYPES = [
   'Custom App Development',
   'Support Services',
   'CRM Implementation',
+  'Refund Request',
+  'Service Request',
   'General Inquiry',
 ];
 

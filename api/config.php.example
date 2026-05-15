@@ -1,0 +1,56 @@
+<?php
+/**
+ * TASK 7 — Environment / configuration template
+ *
+ * ON THE SERVER (never commit real secrets):
+ *   1. Copy this file:  cp config.php.example config.php
+ *   2. Edit config.php: set smtp_password, recaptcha_secret_key, and any overrides.
+ *   3. chmod 600 config.php
+ *   4. Ensure api/config.php is listed in .gitignore (already in repo .gitignore).
+ *
+ * Placeholders below must be replaced; contact.php refuses placeholder values.
+ */
+return [
+    // ── SMTP (localhost relay on Namecheap / cPanel) ─────────────────────────
+    'smtp_host'     => 'localhost',
+    'smtp_port'     => 465,
+    /** PHPMailer: use 'ssl' for SMTPS (port 465) or 'tls' for STARTTLS (often 587) */
+    'smtp_secure'   => 'ssl',
+    'smtp_auth'     => true,
+    'smtp_username' => 'contact@gearpointcrm.com',
+    /** Real mailbox password for SMTP AUTH — do not commit */
+    'smtp_password' => 'YOUR_SMTP_PASSWORD_HERE',
+
+    // ── Envelope (From must stay on-domain for SPF/DKIM/DMARC) ───────────────
+    'mail_from'      => 'contact@gearpointcrm.com',
+    'mail_from_name' => 'Gearpoint CRM Website',
+    'mail_to'        => 'contact@gearpointcrm.com',
+
+    // ── Google reCAPTCHA v2 checkbox — secret key (server only) ──────────────
+    // Admin: https://www.google.com/recaptcha/admin
+    // Universal TEST secret (pairs with Google test site key in dev only):
+    //   6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+    'recaptcha_secret_key' => 'YOUR_RECAPTCHA_SECRET_KEY_HERE',
+
+    // ── Rate limit (sliding window per IP, after reCAPTCHA passes) ──────────
+    'rate_limit_max'             => 8,
+    'rate_limit_window_seconds' => 900,
+
+    // ── TASK 6 — Request limits ─────────────────────────────────────────────
+    /** Max bytes of raw JSON body (reject oversized uploads before decode) */
+    'max_json_bytes' => 65536,
+
+    // ── TASK 6 — Optional CORS (leave empty for same-origin only) ───────────
+    /**
+     * If your React app is on a different origin than this PHP script, set the
+     * exact browser Origin string (scheme + host + port), e.g.:
+     *   'https://www.gearpointcrm.com'
+     * Leave '' to disable CORS headers (typical when /api lives on same host).
+     */
+    'cors_allow_origin' => '',
+];
+
+/*
+ * Nginx: mirror api/.htaccess by denying GET/POST to /api/vendor/ and /api/composer.{json,lock}
+ * in your server block (PHP includes of vendor/ are unaffected; only HTTP is blocked).
+ */

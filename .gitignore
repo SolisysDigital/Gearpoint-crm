@@ -8,9 +8,14 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+/vendor/
+api/vendor/
+api/config.php
 dist
 dist-ssr
 *.local
+.env
+.env.*.local
 
 # Editor directories and files
 .vscode/*

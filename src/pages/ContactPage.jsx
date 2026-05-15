@@ -1,95 +1,332 @@
 /**
  * pages/ContactPage.jsx
- * Matches gearpointcrm.com/Contact-Us-GearPoint-Solutions
- * Form: First Name, Last Name, Email, Phone, Request Type, Message
- *
- * Email routing: FormSubmit.co (https://formsubmit.co)
- *   - No backend required — FormSubmit receives the POST and emails the
- *     submission to the address encoded in the action URL.
- *   - First submission triggers an activation email to that address;
- *     click the link once and all future submissions land in the inbox.
- *
- * CAPTCHA: Google reCAPTCHA v2 ("I am not a robot" checkbox)
- *   - Uses a TEST site key that works on any domain (always passes).
- *   - For production replace RECAPTCHA_SITE_KEY with your real key from:
- *     https://www.google.com/recaptcha/admin/create
- *     (Choose: reCAPTCHA v2 → "I'm not a robot" checkbox)
+ * Task 4: POST JSON to /api/contact.php via fetch — loading / success / error states,
+ *         disabled controls while submitting, env-based API URL.
+ * Task 5: Blur inline validation, clear success UX, HTTP-aware errors, duplicate-submit guard,
+ *         scroll to first issue, aria hooks, message length hint.
  */
-import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import ReCAPTCHA from 'react-google-recaptcha';
 import { SITE_EMAIL, SITE_ADDRESS, REQUEST_TYPES } from '../constants/siteData';
 import SEO from '../components/SEO';
 import './ContactPage.css';
 
-// ── FormSubmit endpoint ──────────────────────────────────────────────────────
-// Replace the email below with the inbox that should receive submissions.
-// After the very first form submission FormSubmit will send an activation
-// email to this address — click "Activate Form" to start receiving messages.
-const FORMSUBMIT_EMAIL = 'toffice931@gmail.com'; // e.g. 'contact@gearpointcrm.com'
+const CONTACT_API =
+  import.meta.env.VITE_CONTACT_API_URL?.trim() || '/api/contact.php';
 
-// ── Captcha ──────────────────────────────────────────────────────────────────
-const generateCaptcha = () => Math.floor(10000 + Math.random() * 90000).toString();
+const RECAPTCHA_SITE_KEY =
+  import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() ||
+  (import.meta.env.DEV ? '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI' : '');
+
+/** Align with api/contact.php caps */
+const MAX_FIRST = 100;
+const MAX_LAST = 100;
+const MAX_EMAIL = 254;
+const MAX_PHONE = 50;
+const MAX_MESSAGE = 10000;
+
+const FETCH_TIMEOUT_MS = 30_000;
 
 const INITIAL_STATE = {
-  firstName:   '',
-  lastName:    '',
-  email:       '',
-  phone:       '',
+  firstName: '',
+  lastName: '',
+  email: '',
+  phone: '',
   requestType: '',
-  message:     '',
+  message: '',
 };
 
-const ContactPage = () => {
-  const [form, setForm]             = useState(INITIAL_STATE);
-  const [errors, setErrors]         = useState({});
-  const [submitted, setSubmitted]   = useState(false);
-  const [captchaChallenge, setCaptchaChallenge] = useState(generateCaptcha());
-  const [captchaInput, setCaptchaInput] = useState('');
-  const [captchaError, setCaptchaError] = useState('');   // shown if they try to skip it
+const FIELD_ORDER = [
+  'firstName',
+  'lastName',
+  'email',
+  'phone',
+  'requestType',
+  'message',
+  'recaptcha',
+];
 
-  // Detect the ?success=true redirect that FormSubmit sends back after delivery
-  const { search } = useLocation();
-  useEffect(() => {
-    if (new URLSearchParams(search).get('success') === 'true') {
-      setSubmitted(true);
+function validateField(name, form) {
+  const v = form[name];
+  const s = typeof v === 'string' ? v : v ?? '';
+
+  switch (name) {
+    case 'firstName': {
+      const t = s.trim();
+      if (!t) return 'First name is required';
+      if (t.length > MAX_FIRST) return `First name must be at most ${MAX_FIRST} characters`;
+      return '';
     }
-  }, [search]);
+    case 'lastName': {
+      const t = s.trim();
+      if (!t) return 'Last name is required';
+      if (t.length > MAX_LAST) return `Last name must be at most ${MAX_LAST} characters`;
+      return '';
+    }
+    case 'email': {
+      const t = s.trim();
+      if (!t) return 'Email is required';
+      if (t.length > MAX_EMAIL) return 'Email is too long';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'Enter a valid email address';
+      return '';
+    }
+    case 'phone': {
+      const t = s.trim();
+      if (!t) return 'Phone is required';
+      if (t.length > MAX_PHONE) return `Phone must be at most ${MAX_PHONE} characters`;
+      return '';
+    }
+    case 'requestType':
+      return s ? '' : 'Please select a request type';
+    case 'message': {
+      const t = s.trim();
+      if (!t) return 'Message is required';
+      if (s.length > MAX_MESSAGE) return `Message must be at most ${MAX_MESSAGE} characters`;
+      return '';
+    }
+    default:
+      return '';
+  }
+}
 
-  const validate = () => {
-    const e = {};
-    if (!form.firstName.trim())   e.firstName   = 'First name is required';
-    if (!form.lastName.trim())    e.lastName    = 'Last name is required';
-    if (!form.email.trim())       e.email       = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Enter a valid email';
-    if (!form.phone.trim())       e.phone       = 'Phone is required';
-    if (!form.requestType)        e.requestType = 'Please select a request type';
-    if (!form.message.trim())     e.message     = 'Message is required';
-    return e;
+function validateAll(form) {
+  const e = {};
+  for (const key of [
+    'firstName',
+    'lastName',
+    'email',
+    'phone',
+    'requestType',
+    'message',
+  ]) {
+    const msg = validateField(key, form);
+    if (msg) e[key] = msg;
+  }
+  return e;
+}
+
+function scrollFirstErrorIntoView(errorKeys) {
+  for (const key of FIELD_ORDER) {
+    if (!errorKeys.includes(key)) continue;
+    const id = key === 'recaptcha' ? 'contact-recaptcha' : key;
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (key !== 'recaptcha' && el.focus) el.focus();
+      break;
+    }
+  }
+}
+
+function mapServerErrors(serverErrors) {
+  const serverFieldMap = {
+    name: 'firstName',
+    email: 'email',
+    message: 'message',
+    recaptcha: 'recaptcha',
   };
+  const next = {};
+  if (serverErrors && typeof serverErrors === 'object') {
+    for (const [k, v] of Object.entries(serverErrors)) {
+      const frontKey = serverFieldMap[k] || k;
+      if (typeof v === 'string') next[frontKey] = v;
+    }
+  }
+  return next;
+}
+
+function friendlyHttpMessage(status, serverMessage) {
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return serverMessage;
+  if (status === 413) return 'Your message is too large to send. Please shorten it and try again.';
+  if (status === 415) return 'This form must send JSON. Please refresh the page and try again.';
+  if (status === 403) return 'Request was blocked. If you use a separate front-end domain, CORS must be configured on the server.';
+  if (status === 429) return 'Too many submissions. Please wait a few minutes and try again.';
+  if (status === 503 || status === 502) return 'The server is temporarily unavailable. Please try again later.';
+  if (status >= 500) return 'Something went wrong on our end. Please try again later.';
+  if (status === 400 || status === 422) return 'Please check the form and try again.';
+  return 'Something went wrong. Please try again.';
+}
+
+const ContactPage = () => {
+  const [form, setForm] = useState(INITIAL_STATE);
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [liveMsg, setLiveMsg] = useState('');
+
+  const recaptchaRef = useRef(null);
+  const honeypotRef = useRef(null);
+  const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!liveMsg) return undefined;
+    const id = window.setTimeout(() => setLiveMsg(''), 8_000);
+    return () => window.clearTimeout(id);
+  }, [liveMsg]);
 
   const handleChange = e => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+    if (submitError) setSubmitError('');
+    setForm(prev => {
+      const next = { ...prev, [name]: value };
+      if (touched[name]) {
+        const msg = validateField(name, next);
+        setErrors(pe => {
+          const copy = { ...pe };
+          if (msg) copy[name] = msg;
+          else delete copy[name];
+          return copy;
+        });
+      }
+      return next;
+    });
   };
 
-  // Client-side validation gate — if it passes, let the form POST natively
-  const handleSubmit = e => {
-    const errs = validate();
-    const isCaptchaValid = captchaInput === captchaChallenge;
+  const handleBlur = e => {
+    const { name } = e.target;
+    if (!(name in INITIAL_STATE)) return;
+    setTouched(prev => ({ ...prev, [name]: true }));
+    setForm(current => {
+      const msg = validateField(name, current);
+      setErrors(prevE => {
+        const copy = { ...prevE };
+        if (msg) copy[name] = msg;
+        else delete copy[name];
+        return copy;
+      });
+      return current;
+    });
+  };
 
-    if (Object.keys(errs).length || !isCaptchaValid) {
-      e.preventDefault(); // block the native POST
-      setErrors(errs);
-      if (!isCaptchaValid) {
-        setCaptchaError('Incorrect security number. Please try again.');
-        setCaptchaChallenge(generateCaptcha()); // refresh the number
-        setCaptchaInput('');
-      }
+  const handleSubmit = async e => {
+    e.preventDefault();
+    if (submittingRef.current) return;
+
+    if (!RECAPTCHA_SITE_KEY) {
+      setSubmitError(
+        'The contact form is not configured (missing reCAPTCHA site key).'
+      );
+      setLiveMsg('Contact form is not configured.');
       return;
     }
-    // All good → native POST fires, FormSubmit handles delivery
+
+    setSubmitError('');
+    const localErrs = validateAll(form);
+    if (Object.keys(localErrs).length) {
+      setErrors(localErrs);
+      setTouched(prev => {
+        const next = { ...prev };
+        for (const k of Object.keys(localErrs)) next[k] = true;
+        return next;
+      });
+      setLiveMsg('Please fix the errors in the form.');
+      requestAnimationFrame(() =>
+        scrollFirstErrorIntoView(Object.keys(localErrs))
+      );
+      return;
+    }
+
+    const token = recaptchaRef.current?.getValue();
+    if (!token) {
+      setErrors(prev => ({
+        ...prev,
+        recaptcha: 'Please complete the security verification below.',
+      }));
+      setLiveMsg('Security verification is required.');
+      requestAnimationFrame(() => scrollFirstErrorIntoView(['recaptcha']));
+      return;
+    }
+
+    const name = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
+    const payload = {
+      name,
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      requestType: form.requestType,
+      message: form.message.trim(),
+      recaptchaToken: token,
+      website: honeypotRef.current?.value ?? '',
+    };
+
+    submittingRef.current = true;
+    setSubmitting(true);
+    setErrors({});
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(CONTACT_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        /* non-JSON */
+      }
+
+      if (!res.ok) {
+        const merged = mapServerErrors(data.errors);
+        if (Object.keys(merged).length) setErrors(merged);
+        const msg = friendlyHttpMessage(res.status, data.message);
+        setSubmitError(msg);
+        setLiveMsg(msg);
+        recaptchaRef.current?.reset();
+        requestAnimationFrame(() => {
+          const keys = Object.keys(merged);
+          if (keys.length) scrollFirstErrorIntoView(keys);
+          else {
+            document.querySelector('.contact-form-alert')?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center',
+            });
+          }
+        });
+        return;
+      }
+
+      setSubmitted(true);
+      setForm(INITIAL_STATE);
+      setTouched({});
+      setErrors({});
+      recaptchaRef.current?.reset();
+      setLiveMsg(
+        typeof data.message === 'string'
+          ? data.message
+          : 'Your message has been sent.'
+      );
+    } catch (err) {
+      const aborted = err?.name === 'AbortError';
+      const msg = aborted
+        ? 'The request took too long. Please check your connection and try again.'
+        : 'We could not reach the server. Check your connection and try again.';
+      setSubmitError(msg);
+      setLiveMsg(msg);
+      recaptchaRef.current?.reset();
+    } finally {
+      window.clearTimeout(timeoutId);
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
+
+  const handleSendAnother = () => {
+    setSubmitted(false);
+    setSubmitError('');
+    setErrors({});
+    setTouched({});
+    setLiveMsg('');
+  };
+
+  const messageLen = form.message.length;
+  const messageOver = messageLen > MAX_MESSAGE;
 
   return (
     <>
@@ -97,19 +334,19 @@ const ContactPage = () => {
         title="Contact Us"
         description="Schedule a free consultation with GearPoint Solutions. We help nonprofits and small businesses with Salesforce CRM, QuickBooks, and Digital Marketing."
       />
-      {/* Page Header */}
+      <div className="contact-sr-only" aria-live="polite" aria-atomic="true">
+        {liveMsg}
+      </div>
+
       <div className="contact-header">
         <div className="container">
           <h1>Let's chat.</h1>
         </div>
       </div>
 
-      {/* Body */}
       <section className="contact-body">
         <div className="container">
           <div className="contact-inner">
-
-            {/* Form */}
             <div className="contact-form-wrap">
               <h2>Contact us via this form</h2>
               <p>
@@ -119,33 +356,49 @@ const ContactPage = () => {
 
               {submitted ? (
                 <div className="form-success">
-                  <div className="form-success__icon">✅</div>
-                  <h3>Message Sent!</h3>
+                  <div className="form-success__icon" aria-hidden="true">
+                    ✅
+                  </div>
+                  <h3>Message sent</h3>
                   <p>
-                    Thank you for reaching out. We'll be in touch shortly to schedule
-                    your free consultation.
+                    Thank you for reaching out. We've received your message and will
+                    get back to you shortly to schedule your free consultation.
                   </p>
+                  <div className="form-success__actions">
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--lg"
+                      onClick={handleSendAnother}
+                    >
+                      Send another message
+                    </button>
+                  </div>
                 </div>
               ) : (
-                <form
-                  className="contact-form"
-                  action={`https://formsubmit.co/${FORMSUBMIT_EMAIL}`}
-                  method="POST"
-                  onSubmit={handleSubmit}
-                >
-                  {/* ── FormSubmit hidden configuration fields ── */}
-                  {/* Email subject line */}
-                  <input type="hidden" name="_subject" value="New Contact Request — GearPoint Solutions" />
-                  {/* Pretty email template */}
-                  <input type="hidden" name="_template" value="table" />
-                  {/* Disable FormSubmit's own captcha (we rely on our validation) */}
-                  <input type="hidden" name="_captcha" value="false" />
-                  {/* Redirect back to /contact?success=true after submission */}
-                  <input type="hidden" name="_next" value={`${window.location.origin}/contact?success=true`} />
+                <form className="contact-form" onSubmit={handleSubmit} noValidate>
+                  {submitError && (
+                    <div className="contact-form-alert" role="alert">
+                      {submitError}
+                    </div>
+                  )}
 
-                  {/* Name Row */}
+                  <div className="contact-honeypot" aria-hidden="true">
+                    <label htmlFor="contact-website">Website</label>
+                    <input
+                      ref={honeypotRef}
+                      id="contact-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      defaultValue=""
+                    />
+                  </div>
+
                   <div className="form-row">
-                    <div className="form-group">
+                    <div
+                      className={`form-group${errors.firstName ? ' form-group--error' : ''}`}
+                    >
                       <label htmlFor="firstName">
                         First Name <span className="required">*</span>
                       </label>
@@ -155,13 +408,29 @@ const ContactPage = () => {
                         type="text"
                         value={form.firstName}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         placeholder="Jane"
+                        maxLength={MAX_FIRST}
                         aria-required="true"
                         aria-invalid={!!errors.firstName}
+                        aria-describedby={
+                          errors.firstName ? 'firstName-error' : undefined
+                        }
+                        disabled={submitting}
                       />
-                      {errors.firstName && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.firstName}</span>}
+                      {errors.firstName && (
+                        <span
+                          id="firstName-error"
+                          className="form-field-error"
+                          role="status"
+                        >
+                          {errors.firstName}
+                        </span>
+                      )}
                     </div>
-                    <div className="form-group">
+                    <div
+                      className={`form-group${errors.lastName ? ' form-group--error' : ''}`}
+                    >
                       <label htmlFor="lastName">
                         Last Name <span className="required">*</span>
                       </label>
@@ -171,16 +440,31 @@ const ContactPage = () => {
                         type="text"
                         value={form.lastName}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         placeholder="Doe"
+                        maxLength={MAX_LAST}
                         aria-required="true"
                         aria-invalid={!!errors.lastName}
+                        aria-describedby={
+                          errors.lastName ? 'lastName-error' : undefined
+                        }
+                        disabled={submitting}
                       />
-                      {errors.lastName && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.lastName}</span>}
+                      {errors.lastName && (
+                        <span
+                          id="lastName-error"
+                          className="form-field-error"
+                          role="status"
+                        >
+                          {errors.lastName}
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {/* Email */}
-                  <div className="form-group">
+                  <div
+                    className={`form-group${errors.email ? ' form-group--error' : ''}`}
+                  >
                     <label htmlFor="email">
                       Email Address <span className="required">*</span>
                     </label>
@@ -190,15 +474,25 @@ const ContactPage = () => {
                       type="email"
                       value={form.email}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       placeholder="jane@organization.org"
+                      maxLength={MAX_EMAIL}
+                      autoComplete="email"
                       aria-required="true"
                       aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? 'email-error' : undefined}
+                      disabled={submitting}
                     />
-                    {errors.email && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.email}</span>}
+                    {errors.email && (
+                      <span id="email-error" className="form-field-error" role="status">
+                        {errors.email}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Phone */}
-                  <div className="form-group">
+                  <div
+                    className={`form-group${errors.phone ? ' form-group--error' : ''}`}
+                  >
                     <label htmlFor="phone">
                       Phone <span className="required">*</span>
                     </label>
@@ -208,15 +502,25 @@ const ContactPage = () => {
                       type="tel"
                       value={form.phone}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       placeholder="(555) 000-0000"
+                      maxLength={MAX_PHONE}
+                      autoComplete="tel"
                       aria-required="true"
                       aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? 'phone-error' : undefined}
+                      disabled={submitting}
                     />
-                    {errors.phone && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.phone}</span>}
+                    {errors.phone && (
+                      <span id="phone-error" className="form-field-error" role="status">
+                        {errors.phone}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Request Type */}
-                  <div className="form-group">
+                  <div
+                    className={`form-group${errors.requestType ? ' form-group--error' : ''}`}
+                  >
                     <label htmlFor="requestType">
                       Request Type <span className="required">*</span>
                     </label>
@@ -225,82 +529,121 @@ const ContactPage = () => {
                       name="requestType"
                       value={form.requestType}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       aria-required="true"
                       aria-invalid={!!errors.requestType}
+                      aria-describedby={
+                        errors.requestType ? 'requestType-error' : undefined
+                      }
+                      disabled={submitting}
                     >
                       <option value="">Select an option</option>
                       {REQUEST_TYPES.map(rt => (
-                        <option key={rt} value={rt}>{rt}</option>
+                        <option key={rt} value={rt}>
+                          {rt}
+                        </option>
                       ))}
                     </select>
-                    {errors.requestType && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.requestType}</span>}
+                    {errors.requestType && (
+                      <span
+                        id="requestType-error"
+                        className="form-field-error"
+                        role="status"
+                      >
+                        {errors.requestType}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Message */}
-                  <div className="form-group">
-                    <label htmlFor="message">
-                      Message <span className="required">*</span>
-                    </label>
+                  <div
+                    className={`form-group${errors.message || messageOver ? ' form-group--error' : ''}`}
+                  >
+                    <div className="form-group__label-row">
+                      <label htmlFor="message">
+                        Message <span className="required">*</span>
+                      </label>
+                      <span
+                        className={`form-char-count${messageOver ? ' form-char-count--over' : ''}`}
+                        aria-live="polite"
+                      >
+                        {messageLen.toLocaleString()} / {MAX_MESSAGE.toLocaleString()}
+                      </span>
+                    </div>
                     <textarea
                       id="message"
                       name="message"
                       value={form.message}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       placeholder="Tell us about your organization and what you need…"
+                      maxLength={MAX_MESSAGE}
                       aria-required="true"
-                      aria-invalid={!!errors.message}
+                      aria-invalid={!!errors.message || messageOver}
+                      aria-describedby={
+                        errors.message || messageOver ? 'message-error' : undefined
+                      }
+                      disabled={submitting}
                     />
-                    {errors.message && <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>{errors.message}</span>}
-                  </div>
-
-                  {/* ── Number Entry Captcha ── */}
-                  <div className="form-captcha-modern">
-                    <label htmlFor="captchaInput">
-                      Security Verification <span className="required">*</span>
-                    </label>
-                    <div className="captcha-display-wrap">
-                      <div className="captcha-number-box">
-                        {captchaChallenge}
-                      </div>
-                      <button 
-                        type="button" 
-                        className="captcha-refresh" 
-                        onClick={() => setCaptchaChallenge(generateCaptcha())}
-                        title="Refresh number"
-                      >
-                        🔄
-                      </button>
-                    </div>
-                    <input
-                      id="captchaInput"
-                      type="text"
-                      value={captchaInput}
-                      onChange={e => {
-                        setCaptchaInput(e.target.value);
-                        if (captchaError) setCaptchaError('');
-                      }}
-                      placeholder="Enter the number above"
-                      className="captcha-input"
-                    />
-                    {captchaError && (
-                      <span className="text-primary" style={{ fontSize: 'var(--text-xs)' }}>
-                        {captchaError}
+                    {(errors.message || messageOver) && (
+                      <span id="message-error" className="form-field-error" role="status">
+                        {errors.message ||
+                          `Message must be at most ${MAX_MESSAGE} characters`}
                       </span>
                     )}
                   </div>
 
-                  {/* Submit */}
-                  <div className="form-submit">
-                    <button type="submit" className="btn btn--primary btn--lg">
-                      Submit
-                    </button>
+                  <div
+                    id="contact-recaptcha"
+                    className={`contact-recaptcha-wrap${errors.recaptcha ? ' contact-recaptcha-wrap--error' : ''}`}
+                  >
+                    <span className="contact-recaptcha-label" id="recaptcha-label">
+                      Security verification <span className="required">*</span>
+                    </span>
+                    {RECAPTCHA_SITE_KEY ? (
+                      <ReCAPTCHA
+                        ref={recaptchaRef}
+                        sitekey={RECAPTCHA_SITE_KEY}
+                        onChange={() => {
+                          if (errors.recaptcha) {
+                            setErrors(prev => {
+                              const copy = { ...prev };
+                              delete copy.recaptcha;
+                              return copy;
+                            });
+                          }
+                        }}
+                        aria-labelledby="recaptcha-label"
+                      />
+                    ) : (
+                      <p className="form-field-error">
+                        reCAPTCHA is not configured for this build.
+                      </p>
+                    )}
+                    {errors.recaptcha && (
+                      <span
+                        id="recaptcha-error"
+                        className="form-field-error"
+                        role="status"
+                      >
+                        {errors.recaptcha}
+                      </span>
+                    )}
                   </div>
 
+                  <div className="form-submit">
+                    <button
+                      type="submit"
+                      className="btn btn--primary btn--lg"
+                      disabled={submitting || !RECAPTCHA_SITE_KEY}
+                      aria-busy={submitting}
+                    >
+                      {submitting ? 'Sending…' : 'Submit'}
+                    </button>
+                  </div>
                 </form>
               )}
             </div>
 
-            {/* Info sidebar */}
             <div className="contact-info">
               <div className="contact-info-block">
                 <h4>📍 Location</h4>
@@ -311,7 +654,6 @@ const ContactPage = () => {
                 <a href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a>
               </div>
             </div>
-
           </div>
         </div>
       </section>

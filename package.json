@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "php:api": "php -S 127.0.0.1:8888 -t .",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

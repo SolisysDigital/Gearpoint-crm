@@ -1,0 +1,11 @@
+# TASK 6 — Apache hardening for /api (cPanel / Namecheap)
+# Blocks direct HTTP access to Composer artifacts and vendor tree (PHP includes still work).
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^vendor(/|$) - [F,L]
+    RewriteRule ^composer\.(json|lock)$ - [F,L]
+</IfModule>
+
+# Optional: disable directory indexes if Apache allows
+Options -Indexes
