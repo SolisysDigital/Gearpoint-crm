@@ -1,0 +1,9 @@
+# RENAME TO: .htaccess  (place in public_html/api/data/)
+# Blocks web access to rate-limit JSON files.
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>

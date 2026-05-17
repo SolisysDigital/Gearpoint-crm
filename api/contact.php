@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use PHPMailer\PHPMailer\Exception as MailerException;
 use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\SMTP;
 
 const MAX_NAME           = 200;
 const MAX_EMAIL          = 254;
@@ -41,6 +42,29 @@ const JSON_INPUT_KEYS = [
     'recaptchaToken',
     'website',
 ];
+
+/** JSON without JSON_THROW_ON_ERROR (requires PHP 7.3+; shared hosts may run 7.2). */
+function api_json_encode($data): string
+{
+    $encoded = json_encode($data, JSON_UNESCAPED_SLASHES);
+    if ($encoded === false) {
+        error_log('[contact.php] json_encode failed: ' . json_last_error_msg());
+        return '{"ok":false,"message":"Server response error.","detail":"JSON encode failed."}';
+    }
+    return $encoded;
+}
+
+/**
+ * @return array<string, mixed>|null
+ */
+function api_json_decode(string $json): ?array
+{
+    $data = json_decode($json, true, 512);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        return null;
+    }
+    return is_array($data) ? $data : null;
+}
 
 /**
  * TASK 6 — Response headers for API responses (not secrets).
@@ -91,8 +115,22 @@ function json_response(int $httpCode, array $body, ?string $corsOrigin = null): 
     send_security_headers();
     apply_cors_response_headers($corsOrigin);
     http_response_code($httpCode);
-    echo json_encode($body, JSON_THROW_ON_ERROR);
+    echo api_json_encode($body);
     exit;
+}
+
+function fatal_json_response(string $detail): void
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(500);
+    echo api_json_encode([
+        'ok'      => false,
+        'message' => 'A server error occurred while processing your request.',
+        'detail'  => sanitize_mail_detail($detail),
+    ]);
 }
 
 function client_ip(): string
@@ -118,6 +156,74 @@ function sanitize_line(string $s, int $maxLen): string
         return mb_substr($s, 0, $maxLen, 'UTF-8');
     }
     return substr($s, 0, $maxLen);
+}
+
+/**
+ * Append to api/logs/contact.log (and PHP error_log). Never log passwords.
+ */
+function contact_log(bool $fileLogEnabled, string $level, string $message, array $context = []): void
+{
+    $line = date('c') . " [$level] $message";
+    if ($context !== []) {
+        $line .= ' ' . json_encode($context, JSON_UNESCAPED_SLASHES);
+    }
+    error_log('[contact.php] ' . $line);
+
+    if (!$fileLogEnabled) {
+        return;
+    }
+
+    $dir = __DIR__ . '/logs';
+    if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+        return;
+    }
+
+    @file_put_contents($dir . '/contact.log', $line . PHP_EOL, FILE_APPEND | LOCK_EX);
+}
+
+/** Brief, safe technical hint for the browser (no credentials). */
+function sanitize_mail_detail(string $raw): string
+{
+    $s = preg_replace('/\b(password|passwd|pwd)\s*[:=]\s*\S+/i', '$1=[redacted]', $raw) ?? $raw;
+    $s = str_replace(["\r", "\n"], ' ', $s);
+    $s = trim($s);
+    if (strlen($s) > 200) {
+        $s = substr($s, 0, 197) . '...';
+    }
+    return $s === '' ? 'Mail transport reported an unknown error.' : $s;
+}
+
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+    if ($error === null) {
+        return;
+    }
+    $fatalTypes = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR];
+    if (!in_array($error['type'], $fatalTypes, true)) {
+        return;
+    }
+    $msg = $error['message'] . ' (' . basename($error['file']) . ':' . $error['line'] . ')';
+    error_log('[contact.php] FATAL: ' . $msg);
+    fatal_json_response($msg);
+});
+
+/**
+ * @param array<string, mixed> $extra
+ */
+function mail_failure_response(
+    ?string $corsOrigin,
+    string $userMessage,
+    string $technicalDetail,
+    bool $fileLogEnabled,
+    array $extra = []
+): never {
+    $detail = sanitize_mail_detail($technicalDetail);
+    contact_log($fileLogEnabled, 'ERROR', $userMessage, array_merge(['detail' => $detail], $extra));
+    json_response(500, [
+        'ok'      => false,
+        'message' => $userMessage,
+        'detail'  => $detail,
+    ], $corsOrigin);
 }
 
 /** TASK 6 — Block SMTP header injection via name/email fields */
@@ -175,7 +281,7 @@ function rate_limit_allow(string $ip, array $config): bool
             return false;
         }
         $count++;
-        $payload = json_encode(['window_start' => $windowStart, 'count' => $count], JSON_THROW_ON_ERROR);
+        $payload = api_json_encode(['window_start' => $windowStart, 'count' => $count]);
         file_put_contents($path, $payload, LOCK_EX);
     } finally {
         flock($fh, LOCK_UN);
@@ -245,7 +351,11 @@ function verify_recaptcha(string $secret, string $token, string $remoteIp): bool
 // ── Config (needed for OPTIONS + POST) ───────────────────────────────────────
 $configPath = __DIR__ . '/config.php';
 if (!is_readable($configPath)) {
-    json_response(500, ['ok' => false, 'message' => 'Service is not configured.'], null);
+    json_response(500, [
+        'ok'      => false,
+        'message' => 'Service is not configured.',
+        'detail'  => 'Missing public_html/api/config.php — copy from config.php.example.',
+    ], null);
 }
 
 /** @var array<string, mixed> $config */
@@ -264,7 +374,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
         send_security_headers();
         header('Content-Type: application/json; charset=utf-8');
         http_response_code(403);
-        echo json_encode(['ok' => false, 'message' => 'Forbidden.'], JSON_THROW_ON_ERROR);
+        echo api_json_encode(['ok' => false, 'message' => 'Forbidden.']);
         exit;
     }
     send_security_headers();
@@ -308,19 +418,47 @@ if ($maxJsonBytes > 524288) {
 if ($smtpPass === '' || $smtpPass === 'YOUR_SMTP_PASSWORD_HERE'
     || $recaptchaSec === '' || $recaptchaSec === 'YOUR_RECAPTCHA_SECRET_KEY_HERE') {
     error_log('[contact.php] Missing or placeholder SMTP password or reCAPTCHA secret in config.php');
-    json_response(500, ['ok' => false, 'message' => 'Service is not configured.'], $corsOrigin);
+    json_response(500, [
+        'ok'      => false,
+        'message' => 'Service is not configured.',
+        'detail'  => 'Edit api/config.php: set smtp_password and recaptcha_secret_key.',
+    ], $corsOrigin);
 }
 
 if ($mailFrom === '' || !filter_var($mailFrom, FILTER_VALIDATE_EMAIL)
     || $mailTo === '' || !filter_var($mailTo, FILTER_VALIDATE_EMAIL)) {
     error_log('[contact.php] Invalid mail_from or mail_to in config.php');
-    json_response(500, ['ok' => false, 'message' => 'Service is not configured.'], $corsOrigin);
+    json_response(500, [
+        'ok'      => false,
+        'message' => 'Service is not configured.',
+        'detail'  => 'Invalid mail_from or mail_to in api/config.php.',
+    ], $corsOrigin);
 }
 
 if (contains_header_injection($mailFromName)) {
     error_log('[contact.php] mail_from_name contains newline in config.php');
-    json_response(500, ['ok' => false, 'message' => 'Service is not configured.'], $corsOrigin);
+    json_response(500, [
+        'ok'      => false,
+        'message' => 'Service is not configured.',
+        'detail'  => 'Invalid mail_from_name in api/config.php.',
+    ], $corsOrigin);
 }
+
+$mailLogEnabled = (bool) ($config['mail_log_enabled'] ?? true);
+$autoloadPath   = __DIR__ . '/vendor/autoload.php';
+if (!is_readable($autoloadPath)) {
+    contact_log($mailLogEnabled, 'ERROR', 'vendor/autoload.php is missing');
+    json_response(500, [
+        'ok'      => false,
+        'message' => 'Mail system is not installed on the server.',
+        'detail'  => 'Upload the api/vendor/ folder or run: cd api && composer install --no-dev',
+    ], $corsOrigin);
+}
+require_once $autoloadPath;
+
+contact_log($mailLogEnabled, 'INFO', 'contact.php POST request started', [
+    'ip' => client_ip(),
+]);
 
 $ip = client_ip();
 
@@ -333,15 +471,10 @@ if (strlen($rawBody) > $maxJsonBytes) {
     json_response(413, ['ok' => false, 'message' => 'Request body is too large.'], $corsOrigin);
 }
 
-try {
-    $data = json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
-} catch (JsonException $e) {
-    error_log('[contact.php] JSON parse error');
+$data = api_json_decode($rawBody);
+if ($data === null) {
+    error_log('[contact.php] JSON parse error: ' . json_last_error_msg());
     json_response(400, ['ok' => false, 'message' => 'Invalid JSON.'], $corsOrigin);
-}
-
-if (!is_array($data)) {
-    json_response(400, ['ok' => false, 'message' => 'Invalid payload.'], $corsOrigin);
 }
 
 // TASK 6 — Only read expected keys (ignore extra JSON fields)
@@ -412,7 +545,13 @@ if ($errors !== []) {
 }
 
 // ── PHPMailer ────────────────────────────────────────────────────────────────
-require_once __DIR__ . '/vendor/autoload.php';
+$mailDebugSmtp = (bool) ($config['mail_debug_smtp'] ?? false);
+
+contact_log($mailLogEnabled, 'INFO', 'Contact submission accepted, sending mail', [
+    'to'   => $mailTo,
+    'from' => $mailFrom,
+    'ip'   => $ip,
+]);
 
 $safeName        = htmlspecialchars($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $safeEmail       = htmlspecialchars($email, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -455,9 +594,16 @@ try {
     $mailer->Username   = $smtpUser;
     $mailer->Password   = $smtpPass;
     $mailer->SMTPSecure = $smtpSecure === 'tls' ? PHPMailer::ENCRYPTION_STARTTLS : PHPMailer::ENCRYPTION_SMTPS;
+    $mailer->Timeout    = 30;
 
     $mailer->CharSet    = 'UTF-8';
-    $mailer->SMTPDebug  = 0;
+    $mailer->SMTPDebug  = $mailDebugSmtp ? SMTP::DEBUG_SERVER : SMTP::DEBUG_OFF;
+    if ($mailDebugSmtp) {
+        $mailer->Debugoutput = static function (string $str, int $level) use ($mailLogEnabled): void {
+            contact_log($mailLogEnabled, 'SMTP', trim($str), ['level' => $level]);
+        };
+    }
+
     $mailer->Subject    = 'New contact form — Gearpoint CRM Website';
     $mailer->isHTML(true);
     $mailer->Body       = $htmlBody;
@@ -467,13 +613,39 @@ try {
     $mailer->addAddress($mailTo);
     $mailer->addReplyTo($email, $name);
 
-    $mailer->send();
+    $sent = $mailer->send();
+
+    if (!$sent) {
+        mail_failure_response(
+            $corsOrigin,
+            'Your message could not be sent. Please try again or email us directly.',
+            (string) $mailer->ErrorInfo,
+            $mailLogEnabled,
+            ['phase' => 'send_returned_false', 'host' => $smtpHost, 'port' => $smtpPort]
+        );
+    }
+
+    contact_log($mailLogEnabled, 'INFO', 'PHPMailer send() returned true', [
+        'to'       => $mailTo,
+        'reply_to' => $email,
+        'error_info' => $mailer->ErrorInfo !== '' ? $mailer->ErrorInfo : null,
+    ]);
 } catch (MailerException $e) {
-    error_log('[contact.php] MailerException: ' . $e->getMessage());
-    json_response(500, ['ok' => false, 'message' => 'We could not send your message. Please try again later.'], $corsOrigin);
+    mail_failure_response(
+        $corsOrigin,
+        'Your message could not be sent. Please try again or email us directly.',
+        $e->getMessage() . ($mailer->ErrorInfo !== '' ? ' — ' . $mailer->ErrorInfo : ''),
+        $mailLogEnabled,
+        ['phase' => 'MailerException', 'host' => $smtpHost, 'port' => $smtpPort]
+    );
 } catch (Throwable $e) {
-    error_log('[contact.php] ' . $e->getMessage());
-    json_response(500, ['ok' => false, 'message' => 'We could not send your message. Please try again later.'], $corsOrigin);
+    mail_failure_response(
+        $corsOrigin,
+        'Your message could not be sent. Please try again or email us directly.',
+        $e->getMessage(),
+        $mailLogEnabled,
+        ['phase' => get_class($e)]
+    );
 }
 
 json_response(200, [

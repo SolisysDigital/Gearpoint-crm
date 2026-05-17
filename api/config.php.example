@@ -11,20 +11,21 @@
  * Placeholders below must be replaced; contact.php refuses placeholder values.
  */
 return [
-    // ── SMTP (localhost relay on Namecheap / cPanel) ─────────────────────────
-    'smtp_host'     => 'localhost',
+    // ── SMTP — cPanel “Secure SSL/TLS” manual settings ───────────────────────
+    // Outgoing server: gearpointcrm.com | Port: 465 | Auth: required
+    'smtp_host'     => 'gearpointcrm.com',
     'smtp_port'     => 465,
-    /** PHPMailer: use 'ssl' for SMTPS (port 465) or 'tls' for STARTTLS (often 587) */
+    /** SMTPS on 465 = 'ssl' in PHPMailer */
     'smtp_secure'   => 'ssl',
     'smtp_auth'     => true,
-    'smtp_username' => 'contact@gearpointcrm.com',
+    'smtp_username' => 'web@gearpointcrm.com',
     /** Real mailbox password for SMTP AUTH — do not commit */
     'smtp_password' => 'YOUR_SMTP_PASSWORD_HERE',
 
     // ── Envelope (From must stay on-domain for SPF/DKIM/DMARC) ───────────────
-    'mail_from'      => 'contact@gearpointcrm.com',
-    'mail_from_name' => 'Gearpoint CRM Website',
-    'mail_to'        => 'contact@gearpointcrm.com',
+    'mail_from'      => 'web@gearpointcrm.com',
+    'mail_from_name' => 'Gearpoint Website Form ',
+    'mail_to'        => 'web@gearpointcrm.com',
 
     // ── Google reCAPTCHA v2 checkbox — secret key (server only) ──────────────
     // Admin: https://www.google.com/recaptcha/admin
@@ -48,6 +49,11 @@ return [
      * Leave '' to disable CORS headers (typical when /api lives on same host).
      */
     'cors_allow_origin' => '',
+
+    /** Write api/logs/contact.log (web access blocked by logs/.htaccess) */
+    'mail_log_enabled' => true,
+    /** Verbose SMTP trace in contact.log — set false in production */
+    'mail_debug_smtp'  => false,
 ];
 
 /*

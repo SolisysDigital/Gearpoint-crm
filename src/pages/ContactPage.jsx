@@ -154,6 +154,7 @@ const ContactPage = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [submitErrorDetail, setSubmitErrorDetail] = useState('');
   const [liveMsg, setLiveMsg] = useState('');
 
   const recaptchaRef = useRef(null);
@@ -168,7 +169,10 @@ const ContactPage = () => {
 
   const handleChange = e => {
     const { name, value } = e.target;
-    if (submitError) setSubmitError('');
+    if (submitError) {
+      setSubmitError('');
+      setSubmitErrorDetail('');
+    }
     setForm(prev => {
       const next = { ...prev, [name]: value };
       if (touched[name]) {
@@ -213,6 +217,7 @@ const ContactPage = () => {
     }
 
     setSubmitError('');
+    setSubmitErrorDetail('');
     const localErrs = validateAll(form);
     if (Object.keys(localErrs).length) {
       setErrors(localErrs);
@@ -265,19 +270,34 @@ const ContactPage = () => {
         signal: controller.signal,
       });
 
+      const rawText = await res.text();
       let data = {};
       try {
-        data = await res.json();
+        data = rawText ? JSON.parse(rawText) : {};
       } catch {
-        /* non-JSON */
+        /* non-JSON (PHP fatal HTML, 404 page, etc.) */
       }
 
-      if (!res.ok) {
+      const mailOk = data.ok === true;
+
+      if (!res.ok || !mailOk) {
         const merged = mapServerErrors(data.errors);
         if (Object.keys(merged).length) setErrors(merged);
-        const msg = friendlyHttpMessage(res.status, data.message);
+        const msg =
+          typeof data.message === 'string' && data.message.trim()
+            ? data.message
+            : friendlyHttpMessage(res.ok ? 500 : res.status, data.message);
+        let detail =
+          typeof data.detail === 'string' && data.detail.trim() ? data.detail.trim() : '';
+        if (!detail && rawText && !rawText.trim().startsWith('{')) {
+          const snippet = rawText.replace(/\s+/g, ' ').trim().slice(0, 160);
+          detail = `HTTP ${res.status}. Server returned non-JSON: ${snippet || '(empty)'}. Open /api/ping.php to diagnose.`;
+        } else if (!detail && res.status >= 500) {
+          detail = `HTTP ${res.status}. Check public_html/api/logs/contact.log and upload api/vendor/ if missing. Try /api/ping.php`;
+        }
         setSubmitError(msg);
-        setLiveMsg(msg);
+        setSubmitErrorDetail(detail);
+        setLiveMsg(detail ? `${msg} ${detail}` : msg);
         recaptchaRef.current?.reset();
         requestAnimationFrame(() => {
           const keys = Object.keys(merged);
@@ -308,6 +328,7 @@ const ContactPage = () => {
         ? 'The request took too long. Please check your connection and try again.'
         : 'We could not reach the server. Check your connection and try again.';
       setSubmitError(msg);
+      setSubmitErrorDetail('');
       setLiveMsg(msg);
       recaptchaRef.current?.reset();
     } finally {
@@ -320,6 +341,7 @@ const ContactPage = () => {
   const handleSendAnother = () => {
     setSubmitted(false);
     setSubmitError('');
+    setSubmitErrorDetail('');
     setErrors({});
     setTouched({});
     setLiveMsg('');
@@ -378,7 +400,12 @@ const ContactPage = () => {
                 <form className="contact-form" onSubmit={handleSubmit} noValidate>
                   {submitError && (
                     <div className="contact-form-alert" role="alert">
-                      {submitError}
+                      <p className="contact-form-alert__message">{submitError}</p>
+                      {submitErrorDetail && (
+                        <p className="contact-form-alert__detail">
+                          <strong>Technical:</strong> {submitErrorDetail}
+                        </p>
+                      )}
                     </div>
                   )}
 

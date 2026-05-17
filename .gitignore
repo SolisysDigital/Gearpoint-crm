@@ -1,5 +1,5 @@
-# Logs
-logs
+# Logs (use /logs for root only — bare "logs" ignores api/logs/ too)
+/logs
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -11,6 +11,9 @@ node_modules
 /vendor/
 api/vendor/
 api/config.php
+api/logs/*.log
+!api/logs/.htaccess
+!api/logs/.gitignore
 dist
 dist-ssr
 *.local

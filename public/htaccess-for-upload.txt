@@ -1,0 +1,12 @@
+# RENAME THIS FILE TO:  .htaccess
+# (In cPanel File Manager: Settings → Show Hidden Files, or rename after upload.)
+#
+# Namecheap / cPanel — Apache SPA routing for React Router
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>

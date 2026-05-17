@@ -131,6 +131,19 @@
   font-size: var(--text-sm);
 }
 
+.contact-form-alert__message {
+  margin: 0;
+  font-weight: 600;
+}
+
+.contact-form-alert__detail {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #7f1d1d;
+  word-break: break-word;
+}
+
 .contact-sr-only {
   position: absolute;
   width: 1px;
