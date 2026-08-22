@@ -13,6 +13,7 @@ import './HomePage.css';
 // Trust Badges & Logos
 import salesforceBadge from '../assets/Images/salesforce-partner-badge.png';
 import intuitBadge from '../assets/Images/intuit-proadvisor-badge.png';
+import intuitProAdvisorDesktop from '../assets/Images/intuit-certified-proadvisor-desktop.png';
 // import clientLogo1 from '../assets/Images/client-logo-1.png';
 // import clientLogo2 from '../assets/Images/client-logo-2.png';
 // import clientLogo3 from '../assets/Images/client-logo-3.png';
@@ -223,20 +224,23 @@ const CTASection = () => (
   </section>
 );
 
-const CaseStudySection = () => (
-  <section className="section bg-white" aria-label="Success Story">
+const ProAdvisorSection = () => (
+  <section className="section proadvisor" aria-label="Intuit QuickBooks ProAdvisor">
     <div className="container">
-      <div className="case-study-card">
-        <div className="case-study-content">
-          <span className="badge badge--secondary">CASE STUDY</span>
-          <h2>From spreadsheets to Salesforce in 6 weeks</h2>
+      <div className="proadvisor__inner">
+        <div className="proadvisor__badge">
+          <img
+            src={intuitProAdvisorDesktop}
+            alt="Intuit QuickBooks Certified ProAdvisor Desktop"
+            loading="lazy"
+          />
+        </div>
+        <div className="proadvisor__content">
+          <span className="badge badge--primary">CERTIFIED PROADVISOR</span>
+          <h2>Authorized Intuit QuickBooks expertise</h2>
           <p>
-            "GearPoint helped us migrate 10 years of messy donor data from fragmented spreadsheets into a unified Salesforce Nonprofit Cloud instance. We can now generate board reports in minutes instead of days, and our donor retention has already improved by 15%."
+            As certified Intuit QuickBooks ProAdvisors, GearPoint Solutions delivers authorized solutions engineered to optimize your bookkeeping efficiency and mitigate compliance risks. Our specialized training ensures your accounting data infrastructure is accurately configured from day one, while our preferred partner status grants your business access to exclusive software discounts. Additionally, our direct line to priority enterprise support eliminates standard technical delays, safeguarding your operational productivity so you can focus entirely on scaling your enterprise.
           </p>
-          <div className="case-study-meta">
-            <strong>- Local Youth Non-Profit</strong>
-            <span>Migration & Custom Configuration Project</span>
-          </div>
         </div>
       </div>
     </div>
@@ -254,7 +258,7 @@ const HomePage = () => (
     <HeroSection />
     <AreasOfPracticeSection />
     <HowWeWorkSection />
-    <CaseStudySection />
+    <ProAdvisorSection />
     <TestimonialsSection />
     <AboutSection />
     <CTASection />

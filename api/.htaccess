@@ -1,11 +1,21 @@
-# TASK 6 — Apache hardening for /api (cPanel / Namecheap)
-# Blocks direct HTTP access to Composer artifacts and vendor tree (PHP includes still work).
+# Namecheap / cPanel — /api hardening
+
+# Disable directory listing (fixes browsable /api/ folder)
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.php
+
+# Block direct download of secret config (PHP include via contact.php still works)
+<Files "config.php">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</Files>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^vendor(/|$) - [F,L]
     RewriteRule ^composer\.(json|lock)$ - [F,L]
 </IfModule>
-
-# Optional: disable directory indexes if Apache allows
-Options -Indexes

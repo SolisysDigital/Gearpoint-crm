@@ -426,78 +426,58 @@
   object-fit: contain;
 }
 
-/* ─── Case Study ──────────────────────────────────────────────── */
-.case-study-card {
-  background: linear-gradient(135deg, #1B6CA8 0%, #0c3254 100%);
-  border-radius: var(--radius-2xl);
-  padding: var(--space-16);
-  position: relative;
-  overflow: hidden;
-  color: #fff;
+/* ─── ProAdvisor ──────────────────────────────────────────────── */
+.proadvisor {
+  background-color: var(--color-bg-alt);
 }
 
-
-.case-study-card::before {
-  content: '';
-  position: absolute;
-  top: -5rem;
-  right: -5rem;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(15,138,107,0.15) 0%, transparent 70%);
-  border-radius: 50%;
+.proadvisor__inner {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: var(--space-12);
+  align-items: center;
 }
 
-.case-study-content {
-  position: relative;
-  z-index: 1;
-  max-width: 800px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.case-study-content h2 {
-  color: #fff;
-  font-size: var(--text-3xl);
-  margin-top: var(--space-6);
-  margin-bottom: var(--space-8);
-}
-
-.case-study-content p {
-  font-size: var(--text-xl);
-  line-height: 1.8;
-  font-style: italic;
-  color: rgba(255,255,255,0.9);
-  margin-bottom: var(--space-10);
-}
-
-.case-study-meta {
+.proadvisor__badge {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  justify-content: center;
+  align-items: center;
 }
 
-.case-study-meta strong {
+.proadvisor__badge img {
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  display: block;
+}
+
+.proadvisor__content h2 {
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-6);
+  color: var(--color-heading);
+}
+
+.proadvisor__content p {
+  color: var(--color-text-muted);
   font-size: var(--text-lg);
-  color: var(--color-primary);
-}
-
-.case-study-meta span {
-  font-size: var(--text-sm);
-  color: rgba(255,255,255,0.6);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  line-height: 1.8;
+  margin: 0;
 }
 
 @media (max-width: 768px) {
-  .case-study-card {
-    padding: var(--space-10) var(--space-6);
+  .proadvisor__inner {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    text-align: center;
   }
-  .case-study-content h2 {
-    font-size: var(--text-2xl);
+
+  .proadvisor__badge img {
+    max-width: 160px;
+    margin: 0 auto;
   }
-  .case-study-content p {
-    font-size: var(--text-lg);
+
+  .proadvisor__content p {
+    font-size: var(--text-base);
   }
 }
 

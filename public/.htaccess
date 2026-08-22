@@ -1,9 +1,12 @@
-# Namecheap / cPanel — Apache (SPA fallback for React Router)
-# Copied to dist/ root by Vite on `npm run build`.
+# Namecheap / cPanel — site root (copied to dist/ on npm run build)
+
+# Stop directory listing (folder browsing) for this site and subfolders
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  # Do not rewrite real files or directories (includes /api/, assets/, favicon.ico)
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.html [L]

@@ -1,0 +1,3 @@
+# RENAME TO: .htaccess  (place in public_html/assets/)
+
+Options -Indexes
